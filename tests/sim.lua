@@ -147,6 +147,7 @@ local function newClient(spec)
 				isOnline = true, gameAccountID = o.gameID, clientProgram = "WoW", wowProjectID = 1,
 				characterName = o.char, realmName = o.realm, regionID = 1, characterLevel = o.level,
 				className = "Mage", raceName = "Human", factionName = "Alliance", areaName = o.zone,
+				playerGuid = "Player-1-" .. o.gameID,
 			}
 		end,
 	}
@@ -656,6 +657,21 @@ do
 	check("own character keyed by full name", moved ~= nil and moved.identity.name == "Gugu Longhoof")
 	check("old first-name-only record moved", db(H)["Gugu-Stormrage-US"] == nil and moved and moved.recipes and moved.recipes.Alchemy[1] == "Minor Healing Potion")
 	check("friend receives full name", db(I)["Gugu Longhoof-Stormrage-US"] ~= nil)
+
+	-- H stops running the addon. Once it has been silent long enough, I tracks H
+	-- from the friend list (first name only), updating the full-name record.
+	logout(H)
+	H.hasAddon = false
+	advance(3 * 86400)
+	H.spec.level = 25
+	H.spec.zone = "Barrens"
+	login(H)
+	fire(I, "BN_FRIEND_INFO_CHANGED")
+	advance(200)
+	local gugu = db(I)["Gugu Longhoof-Stormrage-US"]
+	check("silent addon: friend-list data updates the full-name record", gugu and gugu.level.value == 25 and gugu.location.zone == "Barrens")
+	check("silent addon: no first-name-only duplicate", db(I)["Gugu-Stormrage-US"] == nil)
+	check("silent addon: addon-reported data kept", gugu and gugu.identity.name == "Gugu Longhoof" and gugu.professions ~= nil)
 end
 
 print(string.format("\n%d passed, %d failed", passed, failed))

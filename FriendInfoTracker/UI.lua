@@ -1143,6 +1143,7 @@ local function PrintHelp()
 	print("  /fit status - friends running the addon and when each last synced")
 	print("  /fit dump <name> - show stored records for a character")
 	print("  /fit whoami - show how the game reports your character's name")
+	print("  /fit bnet - show how the friend list reports online friends")
 	print("  /fit settings - open the settings panel")
 	print("  /fit minimap - show/hide the minimap button")
 end
@@ -1166,6 +1167,8 @@ SlashCmdList["FRIENDINFOTRACKER"] = function(input)
 		print("|cff33ff99FriendInfoTracker:|r name APIs for your character")
 		print(string.format("  UnitName=%q  UnitFullName=%q,%q  GetUnitName=%q", tostring(UnitName("player")), tostring(fullName), tostring(fullRealm), tostring(GetUnitName("player", true))))
 		print(string.format("  stored id=%q", tostring(addon.GetCharacterID())))
+	elseif command == "bnet" then
+		addon.PrintBattleNetFriends()
 	elseif command == "settings" then
 		addon.ToggleSettings()
 	elseif command == "minimap" then

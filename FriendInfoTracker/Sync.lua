@@ -451,6 +451,18 @@ local function CapturePassive(battleTag, game, addonOwners)
 	local id = string.format("%s-%s-%s", name, realm, region)
 
 	local characters = FriendInfoTrackerDB.characters
+	-- The friend list may report a shorter name than the owner's addon did (first
+	-- name only on WoW: Forever). Update the record already stored for this GUID
+	-- rather than filing a duplicate that cleanup would throw away.
+	local guid = game.playerGuid
+	if guid and not characters[id] then
+		for otherID, other in pairs(characters) do
+			if not other.isMine and other.owner == battleTag and other.identity and other.identity.guid == guid then
+				id = otherID
+				break
+			end
+		end
+	end
 	local record = characters[id]
 	if record and record.isMine then
 		return
@@ -818,6 +830,29 @@ function addon.PrintStatus()
 	for _, tag in ipairs(tags) do
 		print(string.format("  %s%s: last heard %s, last data %s", tag, running[tag] and " (online)" or "",
 			addon.RelativeTime(log[tag].heard), addon.RelativeTime(log[tag].data)))
+	end
+end
+
+-- Raw friend-list fields for online WoW friends, to check how names and realms
+-- are reported on clients like WoW: Forever.
+function addon.PrintBattleNetFriends()
+	print("|cff33ff99FriendInfoTracker:|r friend-list data for online WoW friends")
+	local any = false
+	for friendIndex = 1, BNGetNumFriends() do
+		local account = C_BattleNet.GetFriendAccountInfo(friendIndex)
+		for gameIndex = 1, C_BattleNet.GetFriendNumGameAccounts(friendIndex) or 0 do
+			local game = C_BattleNet.GetFriendGameAccountInfo(friendIndex, gameIndex)
+			if account and game and game.isOnline and game.clientProgram == BNET_CLIENT_WOW then
+				any = true
+				print(string.format("  %s: characterName=%q realmName=%q realmDisplayName=%q regionID=%s project=%s guid=%s",
+					tostring(account.battleTag), tostring(game.characterName), tostring(game.realmName),
+					tostring(game.realmDisplayName), tostring(game.regionID), tostring(game.wowProjectID), tostring(game.playerGuid)))
+				print(string.format("    richPresence=%q", tostring(game.richPresence)))
+			end
+		end
+	end
+	if not any then
+		print("  no friends online in WoW")
 	end
 end
 
